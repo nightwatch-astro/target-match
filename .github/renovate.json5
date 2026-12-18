@@ -22,7 +22,8 @@
   minimumReleaseAge: "3 days",
   labels: ["dependencies"],
   // Renovate opens PRs for Dependabot security alerts (alerts on; Dependabot version updates off).
-  vulnerabilityAlerts: { labels: ["security"] },
+  // A security fix must not wait for the release age.
+  vulnerabilityAlerts: { labels: ["security"], minimumReleaseAge: null },
   lockFileMaintenance: {
     enabled: true,
     schedule: ["before 6am on the first day of the month"],
@@ -30,11 +31,14 @@
     // A refreshed lock file has no release timestamps, so the age check would hold it forever.
     minimumReleaseAge: null,
   },
+  rangeStrategy: "update-lockfile",
+  // The pre-commit manager is off by default.
+  "pre-commit": { enabled: true },
   packageRules: [
     {
       description: "Automerge minor and patch updates (not 0.x) once CI passes",
       matchUpdateTypes: ["minor", "patch"],
-      matchCurrentVersion: "!/^0/",
+      matchCurrentVersion: "!/^v?0/",
       automerge: true,
     },
     {
@@ -43,13 +47,15 @@
       automerge: true,
     },
     {
-      description: "GitHub Actions",
+      description: "GitHub Actions minor, patch, digest and pin updates in one PR",
       groupName: "github actions",
       matchManagers: ["github-actions"],
+      matchUpdateTypes: ["minor", "patch", "digest", "pin", "pinDigest"],
     },
     {
-      description: "Major updates open their own PR (separateMajorMinor) and carry a label",
+      description: "Major updates wait for approval on the Dependency Dashboard, then open their own PR (separateMajorMinor) and carry a label",
       matchUpdateTypes: ["major"],
+      dependencyDashboardApproval: true,
       labels: ["dependencies", "major"],
       automerge: false,
     },
