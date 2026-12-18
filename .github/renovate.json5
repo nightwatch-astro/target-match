@@ -38,7 +38,7 @@
     {
       description: "Automerge minor and patch updates (not 0.x) once CI passes",
       matchUpdateTypes: ["minor", "patch"],
-      matchCurrentVersion: "!/^0/",
+      matchCurrentVersion: "!/^v?0/",
       automerge: true,
     },
     {
