@@ -29,7 +29,7 @@ serde = ["dep:serde", "skymath/serde"]
 # consumers use for skymath's own planning surface.
 skymath = "=0.6.0"
 # Hole-aware polygon intersection and union. Its geometry types remain private.
-geo = { version = "=0.28.0", default-features = false }
+geo = { version = "=0.34.0", default-features = false }
 # Constrains geo's transitive type crate to the last release supporting Rust 1.74.
 geo-types = { version = "=0.7.13", default-features = false }
 # Typed public error enum. Pure-Rust, proc-macro only — no runtime weight.
