@@ -133,15 +133,39 @@ proptest! {
     }
 
     /// Validation for the direct constructors, same contract as `from_optics`.
+    /// `from_fov` validates the represented angle, so a subnormal degree value
+    /// that rounds to zero radians is rejected; `from_pixel_scale` validates the
+    /// raw scale.
     #[test]
     fn direct_constructors_accept_exactly_valid_inputs(
         x in hostile_f64(), y in hostile_f64(), pixels in (0u32..9000, 0u32..9000),
     ) {
         let positive = |v: f64| v.is_finite() && v > 0.0;
-        prop_assert_eq!(Field::from_fov(deg(x), deg(y)).is_ok(), positive(x) && positive(y));
+        let positive_angle = |v: f64| positive(deg(v).degrees());
+        prop_assert_eq!(
+            Field::from_fov(deg(x), deg(y)).is_ok(),
+            positive_angle(x) && positive_angle(y)
+        );
         prop_assert_eq!(
             Field::from_pixel_scale((x, y), pixels).is_ok(),
             positive(x) && positive(y) && pixels.0 > 0 && pixels.1 > 0
         );
     }
+}
+
+/// A subnormal width converts to zero radians, so the represented angle is not
+/// positive and `from_fov` rejects it even though the raw degrees are.
+#[test]
+fn from_fov_rejects_subnormal_degrees_that_round_to_zero() {
+    let tiny = f64::from_bits(1);
+    assert!(tiny > 0.0 && deg(tiny).degrees() == 0.0);
+    assert!(matches!(
+        Field::from_fov(deg(tiny), deg(1.0)).unwrap_err(),
+        Error::InvalidOptics(_)
+    ));
+    assert!(matches!(
+        Field::from_fov(deg(1.0), deg(tiny)).unwrap_err(),
+        Error::InvalidOptics(_)
+    ));
+    assert!(Field::from_fov(deg(1.0), deg(1.0)).is_ok());
 }

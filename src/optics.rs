@@ -457,4 +457,9 @@ mod tests {
             Error::InvalidOptics(_)
         ));
     }
+
+    #[test]
+    fn fallback_radius_is_five_degrees() {
+        assert!(approx(DEFAULT_FALLBACK_RADIUS.degrees(), 5.0, 1e-9));
+    }
 }

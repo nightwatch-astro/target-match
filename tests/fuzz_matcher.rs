@@ -173,3 +173,64 @@ fn fuzz_footprint_geometry() {
             }
         });
 }
+
+/// A counter-clockwise rectangle around `centre` with the given tangent-plane
+/// half extents (radians).
+fn rectangle(id: &str, centre: Equatorial, half_east: f64, half_north: f64) -> SkyFootprint {
+    let corners = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
+        .into_iter()
+        .map(|(east, north)| {
+            let point = GnomonicPoint {
+                east: east * half_east,
+                north: north * half_north,
+            };
+            gnomonic_unproject(centre, point).expect("small offsets project")
+        })
+        .collect();
+    SkyFootprint::new(
+        centre,
+        corners,
+        deg(0.0),
+        ImageParity::Direct,
+        FootprintProvenance::new(id).expect("non-empty id"),
+    )
+    .expect("a rectangle around its centre is a valid footprint")
+}
+
+/// Every generated pair is valid, so comparison and union must succeed: an
+/// inner rectangle sharing the outer one's centre is fully covered, and the
+/// union covers that centre.
+#[test]
+fn fuzz_nested_footprints_are_covered() {
+    bolero::check!()
+        .with_type::<((u32, u32), (u8, u8), (u8, u8))>()
+        .with_iterations(ITERATIONS)
+        .for_each(|(centre, outer, inner_ratio)| {
+            let (ra, dec) = sky_degrees(centre.0, centre.1);
+            let centre = eq(ra, dec);
+            let outer_east = (1.0 + f64::from(outer.0)) * 1e-4;
+            let outer_north = (1.0 + f64::from(outer.1)) * 1e-4;
+            // A ratio in (0.05, 0.95]: strictly inside, never degenerate.
+            let ratio = |byte: u8| 0.05 + 0.9 * f64::from(byte) / 255.0;
+            let outer = rectangle("outer", centre, outer_east, outer_north);
+            let inner = rectangle(
+                "inner",
+                centre,
+                outer_east * ratio(inner_ratio.0),
+                outer_north * ratio(inner_ratio.1),
+            );
+
+            let comparison = compare_footprints(&outer, &inner).expect("valid footprints compare");
+            assert!(
+                (comparison.normalized_coverage - 1.0).abs() < 1e-6,
+                "coverage {}",
+                comparison.normalized_coverage
+            );
+            let union = FootprintUnion::new(&[outer, inner]).expect("valid footprints unite");
+            assert!(union
+                .contains_point(centre)
+                .expect("centre projects")
+                .containment
+                .is_covered());
+        });
+}

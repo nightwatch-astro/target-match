@@ -259,7 +259,8 @@ pub struct FootprintComparison {
 ///
 /// # Example
 ///
-/// A footprint compared with a smaller one centred on it is fully covered:
+/// Coverage divides the intersection area by the smaller footprint's area, so a
+/// smaller footprint inside a larger one centred on it scores 1:
 ///
 /// ```
 /// use skymath::{gnomonic_unproject, Angle, Equatorial, GnomonicPoint};

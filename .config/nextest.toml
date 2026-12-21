@@ -3,6 +3,7 @@
 #   ci:      PR CI; writes JUnit XML to target/nextest/ci/junit.xml.
 #   stress:  nightly only, never on PRs:
 #            cargo nextest run --profile stress --stress-count 50   (or --stress-duration 2m)
+#            SC-007 (1,000 matcher/rank cases): PROPTEST_CASES=1000 cargo nextest run --profile stress matcher_equals_rank
 [profile.default]
 slow-timeout = { period = "10s", terminate-after = 3 }
 

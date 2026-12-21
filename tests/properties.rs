@@ -15,8 +15,8 @@ mod common;
 
 use common::{catalogue, deg, eq, ids_of, Obj};
 use proptest::prelude::*;
-use skymath::{Epoch, Equatorial};
-use target_match::{is_framed, rank, Constraint, Match, Matcher, Membership, Query};
+use skymath::{Angle, Epoch, Equatorial};
+use target_match::{is_framed, rank, Constraint, Match, Matcher, Membership, Offset, Query};
 
 type Point = (f64, f64);
 
@@ -93,11 +93,39 @@ fn hostile_f64() -> impl Strategy<Value = f64> {
     ]
 }
 
+/// Every field of a result list, for exact comparison between the stateless
+/// and prebuilt paths.
+fn geometry_of(hits: &[Match<'_, Obj>]) -> Vec<(usize, Angle, bool, Offset, Angle)> {
+    hits.iter()
+        .map(|m| {
+            (
+                m.object.id,
+                m.separation,
+                m.in_frame,
+                m.offset,
+                m.position_angle,
+            )
+        })
+        .collect()
+}
+
+/// Case count for the SC-007 sample. The default keeps PR runs fast; the
+/// stress run reaches the 1,000 cases the spec asks for with
+/// `PROPTEST_CASES=1000 cargo nextest run --profile stress matcher_equals_rank`.
+fn sc007_cases() -> u32 {
+    std::env::var("PROPTEST_CASES")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(64)
+}
+
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(ProptestConfig::with_cases(sc007_cases()))]
 
     /// SC-007 / SC-008: the prebuilt Matcher returns identical results to the
-    /// stateless scan for the same objects, pointing, shape, and query mode.
+    /// stateless scan (objects, order, and every geometry field) for the same
+    /// objects, pointing, shape, and query mode. One planted object sits on the
+    /// pointing, so the in-frame path with real offsets is always exercised.
     #[test]
     fn matcher_equals_rank(
         points in prop::collection::vec(point(), 0..40),
@@ -105,15 +133,28 @@ proptest! {
         kind in 0u8..3, a in 0.05..40.0f64, b in 0.05..40.0f64, pa in -360.0..360.0f64,
         query_kind in 0u8..4, n in 0usize..8, max_radius in 0.0..60.0f64,
     ) {
-        let cat = catalogue(&points);
+        let planted = points.len();
+        let mut all = points;
+        all.push(pointing);
+        let cat = catalogue(&all);
         let p = if of_date { pointing_of_date(pointing.0, pointing.1, year) } else { eq(pointing.0, pointing.1) };
-        let c = constraint(membership(kind, a, b, pa), query_of(query_kind, n, max_radius));
-
-        let via_rank = ids_of(&rank(p, &cat, c));
         let matcher = Matcher::from_objects(cat.clone());
-        let via_index = ids_of(&matcher.query(p, c));
-        prop_assert_eq!(via_rank, via_index);
+
+        let c = constraint(membership(kind, a, b, pa), query_of(query_kind, n, max_radius));
+        prop_assert_eq!(geometry_of(&rank(p, &cat, c)), geometry_of(&matcher.query(p, c)));
+
+        // Precession moves the planted object under 2 degrees in 100 years, so
+        // a 5 degree circle always frames it.
+        let wide = constraint(Membership::Circular { radius: deg(5.0) }, Query::AllWithinField);
+        let via_rank = rank(p, &cat, wide);
+        let via_index = matcher.query(p, wide);
+        prop_assert!(via_rank.iter().any(|m| m.object.id == planted && m.in_frame));
+        prop_assert_eq!(geometry_of(&via_rank), geometry_of(&via_index));
     }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(64))]
 
     /// Ranking is ascending by separation; equal separations keep input order
     /// (so the result is reproducible), and input order changes nothing but the
