@@ -16,7 +16,7 @@ query modes, and both a stateless `rank` and a prebuilt dec-band `Matcher`) — 
 
 ## Technical Context
 
-**Language/Version**: Rust, edition 2021, `rust-version = 1.74`, `std`.
+**Language/Version**: Rust, edition 2021, `rust-version = 1.100`, `std`.
 
 **Primary Dependencies**: `thiserror` (typed public `Error`); `serde` (optional, off by
 default) on public data types; `anyhow` (dev/examples only). Dev: `proptest`.
@@ -50,7 +50,7 @@ so there are no ratified numbered principles to gate against. The governing prin
 this crate are captured in `AGENTS.md` and are treated as the working gate:
 
 - **Coordinates only, never names** — matching MUST NOT read a designation. ✅ enforced by the
-  `SkyObject` trait shape (position only) and a dedicated test (SC-010).
+  `SkyObject` trait shape (position only, SC-010) and the `coordinates_only_never_name` unit test.
 - **Pure & dependency-light** — no I/O, no catalogue, minimal deps. ✅ deps limited to
   `thiserror` + optional `serde`.
 - **Determinism** — reproducible ordering. ✅ FR-M8, SC-008.
@@ -88,8 +88,7 @@ src/
 └── matcher.rs    # SkyObject, Membership, Query, Constraint, Match, Offset, rank, Matcher
 tests/
 ├── known_values.rs     # M31/M110/M42, ASI2600 optics — SC-001/005
-├── properties.rs       # proptest: separation, round-trip, precession, equivalence
-└── coordinates_only.rs # SC-010: mislabelled object still matches by position
+└── properties.rs       # proptest: separation, round-trip, precession, equivalence
 examples/
 └── identify.rs         # end-to-end usage (may use anyhow)
 ```

@@ -4,7 +4,7 @@ Recorded during project setup. This crate is intentionally minimal and pure.
 
 ## Language & toolchain
 
-- **Rust**, edition **2021**, `rust-version = 1.74`.
+- **Rust**, edition **2021**, `rust-version = 1.100`.
 - Toolchain pinned to **stable** with `rustfmt` + `clippy` (`rust-toolchain.toml`).
 - Task runner: **Task** (`Taskfile.yml`).
 

@@ -608,7 +608,7 @@ fn keep<T>(m: &Match<'_, T>, query: Query) -> bool {
     match query {
         Query::AllWithinField | Query::NearestOne => m.in_frame,
         Query::NearestN { max_radius, .. } => {
-            max_radius.map_or(true, |r| m.separation.radians() <= r.radians())
+            max_radius.is_none_or(|r| m.separation.radians() <= r.radians())
         }
     }
 }
@@ -1000,6 +1000,28 @@ mod tests {
         let c2 = Constraint::circular(Angle::from_degrees(1.0))
             .nearest_n_within(3, Angle::from_degrees(1.0));
         assert_eq!(rank(m31(), &cat, c2).len(), 2, "only M31 + M110 within 1°");
+    }
+
+    #[test]
+    fn coordinates_only_never_name() {
+        // A far object literally named "M 31" must NOT match near M31's pointing.
+        let cat = vec![
+            Obj {
+                name: "M 31",
+                ra: 200.0,
+                dec: -40.0,
+            },
+            Obj {
+                name: "Some Galaxy",
+                ra: 10.6847,
+                dec: 41.2688,
+            },
+        ];
+        // `.all()`, not `.nearest_one()`: a name match must not appear as a second hit.
+        let c = Constraint::circular(Angle::from_degrees(2.0)).all();
+        let hits = rank(m31(), &cat, c);
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].object.name, "Some Galaxy");
     }
 
     #[test]

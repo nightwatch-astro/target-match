@@ -98,4 +98,4 @@ let via_index = m.query(pointing, c).unwrap();
 ## Coordinates-only guarantee (SC-010)
 
 A catalogue entry named "M 31" placed at the wrong coordinates is never returned for a pointing
-at M31 — only the coordinate-nearest entry is. Proven in `tests/coordinates_only.rs`.
+at M31 — only the coordinate-nearest entry is. The `SkyObject` trait exposes only `position()`, and the unit test `coordinates_only_never_name` in `src/matcher.rs` checks this case.
