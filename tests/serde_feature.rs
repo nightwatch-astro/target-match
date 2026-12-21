@@ -6,10 +6,22 @@
 //! Only compiled/run with `--features serde`.
 #![cfg(feature = "serde")]
 
+use serde::{de::DeserializeOwned, Serialize};
 use skymath::{gnomonic_unproject, Angle, Equatorial, GnomonicPoint};
 use target_match::{
-    CoverageBand, FootprintProvenance, ImageParity, RotationSearch, SkyEllipse, SkyFootprint,
+    CoverageBand, FootprintProvenance, ImageParity, Optics, RadiusPolicy, RotationSearch,
+    SkyEllipse, SkyFootprint,
 };
+
+fn assert_serde<T: Serialize + DeserializeOwned>() {}
+
+/// FR-X3: the plain-derive public types stay serializable. Compile-time only:
+/// removing either serde derive breaks this build.
+#[test]
+fn plain_derive_types_implement_both_serde_traits() {
+    assert_serde::<Optics>();
+    assert_serde::<RadiusPolicy>();
+}
 
 fn footprint() -> SkyFootprint {
     let centre = Equatorial::j2000(Angle::from_degrees(10.0), Angle::from_degrees(20.0)).unwrap();
@@ -36,7 +48,7 @@ fn footprint() -> SkyFootprint {
 fn validated_types_round_trip_through_json() {
     // Only types whose `Deserialize` re-runs a validating constructor
     // (`serde(try_from)`): the round trip proves a serialized valid value is
-    // accepted again. Plain derives (`Optics`, `Membership`, ...) are not tested.
+    // accepted again. Plain derives are covered by compile-time bounds instead.
     let footprint = footprint();
     let back_footprint: SkyFootprint =
         serde_json::from_str(&serde_json::to_string(&footprint).unwrap()).unwrap();

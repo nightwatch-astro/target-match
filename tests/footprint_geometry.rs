@@ -4,6 +4,8 @@
 
 //! Integration coverage for captured sky-footprint geometry.
 
+mod common;
+
 use proptest::prelude::*;
 use skymath::{gnomonic_unproject, separation, Angle, Epoch, Equatorial, GnomonicPoint};
 use target_match::{
@@ -533,7 +535,7 @@ fn point_boundaries_and_extended_object_coverage_are_explicit() {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(96))]
+    #![proptest_config(common::pinned_cases(96))]
 
     #[test]
     fn comparison_is_symmetric_and_repeatable(

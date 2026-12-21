@@ -120,7 +120,7 @@ fn sc007_cases() -> u32 {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(sc007_cases()))]
+    #![proptest_config(common::pinned_cases(sc007_cases()))]
 
     /// SC-007 / SC-008: the prebuilt Matcher returns identical results to the
     /// stateless scan (objects, order, and every geometry field) for the same
@@ -151,10 +151,53 @@ proptest! {
         prop_assert!(via_rank.iter().any(|m| m.object.id == planted && m.in_frame));
         prop_assert_eq!(geometry_of(&via_rank), geometry_of(&via_index));
     }
+
+    /// SC-007 with a plate scale: a rectangle with different positive scales on
+    /// each axis frames an object planted off-centre on both axes, and the
+    /// stateless and prebuilt paths report the same pixel offsets, equal to
+    /// the frame offset in arcseconds over the scale of that axis.
+    #[test]
+    fn matcher_equals_rank_with_pixel_scale(
+        points in prop::collection::vec(point(), 0..20),
+        pointing in point(), year in 1900.0..2100.0f64, of_date in any::<bool>(),
+        rotated in any::<bool>(), pa in -360.0..360.0f64,
+        scale_x in 0.1..20.0f64, scale_y in 0.1..20.0f64,
+        east_sign in prop::sample::select(vec![-1.0f64, 1.0]),
+    ) {
+        let mut all = points;
+        // 0.2 degrees towards the equator and 0.3 degrees of right ascension
+        // (capped near the poles), so both frame axes see a non-zero offset.
+        let dec = pointing.1 - pointing.1.signum() * 0.2;
+        let ra_step = (0.3 / dec.to_radians().cos()).min(10.0) * east_sign;
+        let planted = all.len();
+        all.push(((pointing.0 + ra_step).rem_euclid(360.0), dec));
+        let cat = catalogue(&all);
+        let matcher = Matcher::from_objects(cat.clone());
+        let p = if of_date { pointing_of_date(pointing.0, pointing.1, year) } else { eq(pointing.0, pointing.1) };
+
+        // A 10 degree square frames the planted object whatever the rotation,
+        // even after precession moves the pointing under 2 degrees.
+        let shape = if rotated { membership(2, 10.0, 10.0, pa) } else { membership(1, 10.0, 10.0, pa) };
+        let c = Constraint {
+            membership: shape,
+            query: Query::AllWithinField,
+            pixel_scale: Some((scale_x, scale_y)),
+        };
+        let via_rank = rank(p, &cat, c);
+        let via_index = matcher.query(p, c);
+        prop_assert_eq!(geometry_of(&via_rank), geometry_of(&via_index));
+
+        let hit = via_rank.iter().find(|m| m.object.id == planted);
+        let hit = hit.expect("the off-centre object is inside the 10 degree square");
+        let (frame_x, frame_y) = hit.offset.frame.expect("a rectangle reports a frame offset");
+        let pixels = hit.offset.pixels.expect("a supplied scale yields pixel offsets");
+        prop_assert_eq!(pixels, (frame_x.arcseconds() / scale_x, frame_y.arcseconds() / scale_y));
+        prop_assert!(pixels.0 != 0.0 && pixels.1 != 0.0, "offset is off-centre on both axes");
+    }
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(common::pinned_cases(64))]
 
     /// Ranking is ascending by separation; equal separations keep input order
     /// (so the result is reproducible), and input order changes nothing but the

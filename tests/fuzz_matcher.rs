@@ -5,9 +5,13 @@
 //! Bolero harnesses for the matcher, the field constructors, and the footprint
 //! geometry.
 //!
-//! Under `cargo test`/`cargo nextest` each harness replays its corpus and runs
-//! a bounded number of random inputs. `cargo bolero test <name>` fuzzes it
-//! without that bound.
+//! Under `cargo test`/`cargo nextest` each harness replays only the committed
+//! corpus in `tests/__fuzz__/<harness>/corpus`, so a PR run sees the same
+//! inputs every time. Bolero seeds its random inputs from the OS, so they are
+//! off by default. Explore with fresh inputs by running
+//! `BOLERO_RANDOM_ITERATIONS=300 cargo nextest run --profile stress fuzz_`
+//! (the variable overrides the in-code count), or fuzz without a bound with
+//! `cargo bolero test <name>`.
 //!
 //! Invariants: nothing panics on arbitrary numbers (NaN, infinities, negative
 //! or huge sizes); `rank` and `Matcher::query` agree; results are ascending by
@@ -22,7 +26,9 @@ use target_match::{
     Matcher, Membership, Optics, Query, RadiusPolicy, SkyFootprint,
 };
 
-const ITERATIONS: usize = 300;
+/// Random iterations per harness when `BOLERO_RANDOM_ITERATIONS` is unset:
+/// none, so only the fixed corpus replays.
+const ITERATIONS: usize = 0;
 
 /// Full-sky `(ra, dec)` degrees from two raw words.
 fn sky_degrees(ra_word: u32, dec_word: u32) -> (f64, f64) {

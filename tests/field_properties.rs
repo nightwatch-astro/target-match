@@ -52,7 +52,7 @@ fn unbinned(o: Optics) -> Optics {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(128))]
+    #![proptest_config(common::pinned_cases(128))]
 
     /// SC-009: binning by `(bx, by)` multiplies the pixel scale and the field
     /// by `bx` and `by` on their own axes.

@@ -6,8 +6,23 @@
 //! `(ra, dec)` degrees.
 #![allow(dead_code)]
 
+use proptest::test_runner::{Config, RngSeed};
 use skymath::{Angle, Equatorial};
 use target_match::{Match, SkyObject};
+
+/// Seed pinned for PR runs, so every property sees the same inputs each time.
+const PINNED_SEED: u64 = 20_260_514;
+
+/// A proptest config with `cases` cases and a fixed seed, so a PR run is
+/// reproducible. A `PROPTEST_RNG_SEED` in the environment replaces the pinned
+/// seed, so a stress run explores new inputs by setting it to a fresh value.
+pub fn pinned_cases(cases: u32) -> Config {
+    let mut config = Config::with_cases(cases);
+    if matches!(config.rng_seed, RngSeed::Random) {
+        config.rng_seed = RngSeed::Fixed(PINNED_SEED);
+    }
+    config
+}
 
 /// A catalogue object identified by its insertion index.
 #[derive(Clone, Debug)]
