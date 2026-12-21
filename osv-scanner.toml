@@ -1,7 +1,0 @@
-# time 0.3.47 or later fixes RUSTSEC-2026-0009 but needs Rust 1.88. This crate promises a
-# locked build on Rust 1.74 (specs/tiny/remove-direct-time-pin.md), and time comes in only
-# through skymath. Waived until the owner decides whether to raise the MSRV.
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0009"
-effectiveUntil = 2027-03-19
-reason = "Fix needs Rust 1.88; target-match locks MSRV 1.74. Transitive via skymath."

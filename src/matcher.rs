@@ -608,7 +608,7 @@ fn keep<T>(m: &Match<'_, T>, query: Query) -> bool {
     match query {
         Query::AllWithinField | Query::NearestOne => m.in_frame,
         Query::NearestN { max_radius, .. } => {
-            max_radius.map_or(true, |r| m.separation.radians() <= r.radians())
+            max_radius.is_none_or(|r| m.separation.radians() <= r.radians())
         }
     }
 }

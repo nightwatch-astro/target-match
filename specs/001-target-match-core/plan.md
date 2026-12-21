@@ -16,7 +16,7 @@ query modes, and both a stateless `rank` and a prebuilt dec-band `Matcher`) — 
 
 ## Technical Context
 
-**Language/Version**: Rust, edition 2021, `rust-version = 1.74`, `std`.
+**Language/Version**: Rust, edition 2021, `rust-version = 1.100`, `std`.
 
 **Primary Dependencies**: `thiserror` (typed public `Error`); `serde` (optional, off by
 default) on public data types; `anyhow` (dev/examples only). Dev: `proptest`.
