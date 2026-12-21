@@ -257,6 +257,40 @@ pub struct FootprintComparison {
 
 /// Compare two footprints on their deterministic common plane.
 ///
+/// # Example
+///
+/// Coverage divides the intersection area by the smaller footprint's area, so a
+/// smaller footprint inside a larger one centred on it scores 1:
+///
+/// ```
+/// use skymath::{gnomonic_unproject, Angle, Equatorial, GnomonicPoint};
+/// use target_match::{compare_footprints, FootprintProvenance, ImageParity, SkyFootprint};
+///
+/// let centre = Equatorial::j2000(Angle::from_degrees(20.0), Angle::from_degrees(30.0)).unwrap();
+/// let panel = |id: &str, half_east: f64, half_north: f64| {
+///     let corners = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
+///         .into_iter()
+///         .map(|(e, n)| {
+///             let offset = GnomonicPoint { east: e * half_east, north: n * half_north };
+///             gnomonic_unproject(centre, offset).unwrap()
+///         })
+///         .collect();
+///     SkyFootprint::new(
+///         centre,
+///         corners,
+///         Angle::from_degrees(0.0),
+///         ImageParity::Direct,
+///         FootprintProvenance::new(id).unwrap(),
+///     )
+///     .unwrap()
+/// };
+///
+/// let outer = panel("outer", 0.02, 0.01);
+/// let inner = panel("inner", 0.01, 0.005);
+/// let comparison = compare_footprints(&outer, &inner).unwrap();
+/// assert!((comparison.normalized_coverage - 1.0).abs() < 1e-9);
+/// ```
+///
 /// # Errors
 ///
 /// Returns a typed error for mismatched epochs, antipodal centres, projection
@@ -750,6 +784,37 @@ impl FootprintUnion {
     ///
     /// Input order does not affect the anchor, component ordering, or panel
     /// evidence ordering. Provenance identities must be unique.
+    ///
+    /// # Example
+    ///
+    /// Two panels side by side form one component, and the seam between them is covered:
+    ///
+    /// ```
+    /// use skymath::{gnomonic_unproject, Angle, Equatorial, GnomonicPoint};
+    /// use target_match::{FootprintProvenance, FootprintUnion, ImageParity, SkyFootprint};
+    ///
+    /// let anchor = Equatorial::j2000(Angle::from_degrees(120.0), Angle::from_degrees(45.0)).unwrap();
+    /// let at = |east: f64, north: f64| gnomonic_unproject(anchor, GnomonicPoint { east, north }).unwrap();
+    /// let panel = |id: &str, centre_east: f64| {
+    ///     let corners = [(-0.01, -0.01), (0.01, -0.01), (0.01, 0.01), (-0.01, 0.01)]
+    ///         .into_iter()
+    ///         .map(|(e, n)| at(centre_east + e, n))
+    ///         .collect();
+    ///     SkyFootprint::new(
+    ///         at(centre_east, 0.0),
+    ///         corners,
+    ///         Angle::from_degrees(0.0),
+    ///         ImageParity::Direct,
+    ///         FootprintProvenance::new(id).unwrap(),
+    ///     )
+    ///     .unwrap()
+    /// };
+    ///
+    /// let union = FootprintUnion::new(&[panel("left", -0.01), panel("right", 0.01)]).unwrap();
+    /// assert_eq!(union.component_count(), 1);
+    /// assert_eq!(union.hole_count(), 0);
+    /// assert!(union.contains_point(at(0.0, 0.0)).unwrap().containment.is_covered());
+    /// ```
     ///
     /// # Errors
     ///

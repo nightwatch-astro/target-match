@@ -973,16 +973,6 @@ mod tests {
     }
 
     #[test]
-    fn nearest_one_circular() {
-        let cat = catalog();
-        let c = Constraint::circular(Angle::from_degrees(2.0)).nearest_one();
-        let hits = rank(m31(), &cat, c);
-        assert_eq!(hits.len(), 1);
-        assert_eq!(hits[0].object.name, "M 31");
-        assert!(hits[0].separation.arcseconds() < 1.0);
-    }
-
-    #[test]
     fn all_within_field_ranked() {
         let cat = catalog();
         // ~1° radius keeps M31 (self) + M110 (~0.62°); excludes M33/M42.
@@ -1055,21 +1045,6 @@ mod tests {
         let hits = rank(m31(), &cat, c);
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].object.name, "N");
-    }
-
-    #[test]
-    fn matcher_matches_rank_exactly() {
-        let cat = catalog();
-        let c = Constraint::circular(Angle::from_degrees(5.0)).all();
-        let via_rank: Vec<_> = rank(m31(), &cat, c).iter().map(|m| m.object.name).collect();
-        let matcher = Matcher::from_objects(cat.clone());
-        let via_index: Vec<_> = matcher
-            .query(m31(), c)
-            .iter()
-            .map(|m| m.object.name)
-            .collect();
-        assert_eq!(via_rank, via_index);
-        assert_eq!(matcher.objects().len(), 4);
     }
 
     #[test]

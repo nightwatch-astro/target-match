@@ -38,6 +38,9 @@ serde = { version = "1", features = ["derive"], optional = true }
 [dev-dependencies]
 # Property-based testing of the matcher invariants (matcher==rank equivalence).
 proptest = "1"
+# Fuzz harnesses (`tests/fuzz_matcher.rs`): bounded replay under `cargo test`,
+# open-ended under `cargo bolero test`.
+bolero = "0.13"
 # Application-style error handling in the example only (never the public API).
 anyhow = "1"
 # Exercises the optional `serde` feature end-to-end (feature-gated test).

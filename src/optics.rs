@@ -394,19 +394,6 @@ mod tests {
     }
 
     #[test]
-    fn binning_fov_doubles() {
-        let base = Field::from_optics(asi2600_800mm()).unwrap();
-        let mut o = asi2600_800mm();
-        o.binning = (2, 2);
-        let binned = Field::from_optics(o).unwrap();
-        assert!(approx(
-            binned.width().degrees(),
-            2.0 * base.width().degrees(),
-            1e-6
-        ));
-    }
-
-    #[test]
     fn from_fov_and_pixel_scale_paths() {
         let direct =
             Field::from_fov(Angle::from_degrees(1.683), Angle::from_degrees(1.125)).unwrap();

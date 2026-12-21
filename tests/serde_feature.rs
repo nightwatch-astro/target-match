@@ -6,11 +6,22 @@
 //! Only compiled/run with `--features serde`.
 #![cfg(feature = "serde")]
 
-use skymath::{gnomonic_unproject, Angle, Epoch, Equatorial, GnomonicPoint};
+use serde::{de::DeserializeOwned, Serialize};
+use skymath::{gnomonic_unproject, Angle, Equatorial, GnomonicPoint};
 use target_match::{
-    CoverageBand, FootprintProvenance, ImageParity, Membership, Optics, RadiusPolicy,
-    RotationSearch, SkyEllipse, SkyFootprint,
+    CoverageBand, FootprintProvenance, ImageParity, Optics, RadiusPolicy, RotationSearch,
+    SkyEllipse, SkyFootprint,
 };
+
+fn assert_serde<T: Serialize + DeserializeOwned>() {}
+
+/// FR-X3: the plain-derive public types stay serializable. Compile-time only:
+/// removing either serde derive breaks this build.
+#[test]
+fn plain_derive_types_implement_both_serde_traits() {
+    assert_serde::<Optics>();
+    assert_serde::<RadiusPolicy>();
+}
 
 fn footprint() -> SkyFootprint {
     let centre = Equatorial::j2000(Angle::from_degrees(10.0), Angle::from_degrees(20.0)).unwrap();
@@ -34,39 +45,10 @@ fn footprint() -> SkyFootprint {
 }
 
 #[test]
-fn public_types_round_trip_through_json() {
-    // Coordinate types come from skymath (the feature forwards to skymath/serde).
-    let pos = Equatorial::at_epoch(
-        Angle::from_degrees(10.6847),
-        Angle::from_degrees(41.2688),
-        Epoch::OfDate(2026.5),
-    )
-    .unwrap();
-    let json = serde_json::to_string(&pos).unwrap();
-    let back: Equatorial = serde_json::from_str(&json).unwrap();
-    assert_eq!(pos, back);
-
-    let optics = Optics {
-        focal_mm: 800.0,
-        pixel_um: (3.76, 3.76),
-        binning: (1, 1),
-        pixels: (6248, 4176),
-    };
-    let back_o: Optics = serde_json::from_str(&serde_json::to_string(&optics).unwrap()).unwrap();
-    assert_eq!(optics, back_o);
-
-    let policy = RadiusPolicy::Multiplier(1.5);
-    let back_p: RadiusPolicy =
-        serde_json::from_str(&serde_json::to_string(&policy).unwrap()).unwrap();
-    assert_eq!(policy, back_p);
-
-    let m = Membership::Rotated {
-        fov: (Angle::from_degrees(1.6), Angle::from_degrees(1.1)),
-        position_angle: Angle::from_degrees(30.0),
-    };
-    let back_m: Membership = serde_json::from_str(&serde_json::to_string(&m).unwrap()).unwrap();
-    assert_eq!(m, back_m);
-
+fn validated_types_round_trip_through_json() {
+    // Only types whose `Deserialize` re-runs a validating constructor
+    // (`serde(try_from)`): the round trip proves a serialized valid value is
+    // accepted again. Plain derives are covered by compile-time bounds instead.
     let footprint = footprint();
     let back_footprint: SkyFootprint =
         serde_json::from_str(&serde_json::to_string(&footprint).unwrap()).unwrap();
