@@ -1027,7 +1027,8 @@ mod tests {
                 dec: 41.2688,
             },
         ];
-        let c = Constraint::circular(Angle::from_degrees(2.0)).nearest_one();
+        // `.all()`, not `.nearest_one()`: a name match must not appear as a second hit.
+        let c = Constraint::circular(Angle::from_degrees(2.0)).all();
         let hits = rank(m31(), &cat, c);
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].object.name, "Some Galaxy");
