@@ -2,6 +2,10 @@
 #
 # The heavy tier (T3): the Windows and macOS legs. It runs on dispatch, the ci:heavy label, the
 # nightly schedule and the release PR, so a platform regression still blocks a release.
+#
+# A pull_request run leaves out the Bolero binary (fuzz_matcher). Nightly and dispatch runs include
+# it. A release PR still certifies it on the exact head: exact-head-fuzz waits for the fuzz-head.yml
+# run on that commit (a push run, outside the pull_request event), and heavy-gate needs that job.
 name: heavy
 
 on:
@@ -45,21 +49,86 @@ jobs:
       - uses: sjors-agentic/ci-workflows/actions/setup-ci@0308ae804508bd405d77868001da64adb1812953 # v3.0.0
         with:
           install: none
+          cargo-tools: cargo-nextest
 
       - name: Clippy
         if: ${{ github.event_name == 'pull_request' }}
         run: cargo clippy --all-targets --all-features
 
+      # nextest does not run doctests, so they run on their own. A pull request leaves out the
+      # Bolero binary; nightly and dispatch runs replay it.
       - name: Test
-        run: cargo test --all-features
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = pull_request ]; then
+            cargo nextest run --profile ci --all-features -E 'not binary(fuzz_matcher)'
+          else
+            cargo nextest run --profile ci --all-features
+          fi
+          cargo test --doc --all-features
 
       - name: Docs
         run: cargo doc --no-deps
 
+  # Certifies fuzz_matcher on the exact head of a release PR without running it in the
+  # pull_request event. fuzz-head.yml runs it on the head commit when release-please pushes the
+  # branch. This job waits for that run, so heavy / heavy-gate (which rc-gate reads) stays pending
+  # until it passes and fails when it fails or never appears. Any other event has nothing to wait
+  # for: the merge queue and nightly run fuzz_matcher themselves.
+  exact-head-fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      actions: read
+    steps:
+      - name: Wait for the fuzz-head run on the PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" != pull_request ] || [ "$HEAD_REPO" != "$REPO" ] || [[ "$HEAD_REF" != release-please--* ]]; then
+            echo "Not a release PR: nothing to wait for."
+            exit 0
+          fi
+          started=$SECONDS
+          while :; do
+            row=$(gh api "repos/$REPO/actions/workflows/fuzz-head.yml/runs?head_sha=$HEAD_SHA&per_page=30" \
+              --jq '.workflow_runs | sort_by(.created_at) | (last // empty) | "\(.status) \(.conclusion // "-") \(.html_url)"')
+            if [ -n "$row" ]; then
+              read -r status conclusion url <<<"$row"
+              if [ "$status" = completed ]; then
+                if [ "$conclusion" = success ]; then
+                  echo "fuzz_matcher passed on $HEAD_SHA: $url"
+                  exit 0
+                fi
+                echo "::error::fuzz-head ended $conclusion on $HEAD_SHA: $url"
+                exit 1
+              fi
+              echo "fuzz-head is $status on $HEAD_SHA: $url"
+            elif [ $((SECONDS - started)) -ge 600 ]; then
+              echo "::error::No fuzz-head run on $HEAD_SHA. Run the fuzz-head workflow on branch $HEAD_REF, then re-run this job."
+              exit 1
+            else
+              echo "No fuzz-head run on $HEAD_SHA yet."
+            fi
+            if [ $((SECONDS - started)) -ge 2700 ]; then
+              echo "::error::fuzz-head did not finish on $HEAD_SHA within 45 minutes."
+              exit 1
+            fi
+            sleep 30
+          done
+
   # A plain job, not a call to ci-gate.yml: rc-gate looks for the job named "heavy / heavy-gate".
   heavy-gate:
     if: ${{ always() }}
-    needs: [cross-os]
+    needs: [cross-os, exact-head-fuzz]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
