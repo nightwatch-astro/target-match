@@ -87,7 +87,7 @@ and optics, using the circular radius.
 - [x] T030 [P] `tests/coordinates_only.rs`: a mislabelled-name object still matches by coordinates only. (FR-X5, SC-010)
 - [x] T031 [P] `examples/identify.rs`: end-to-end usage per quickstart (may use `anyhow`). Update `README.md` planned-API block to the real API.
 - [x] T032 [P] Add `serde` derives behind the feature to all public data types; confirm `--features serde` builds/tests. (FR-X3)
-- [x] T033 Final gate: `just verify` green (fmt-check, clippy `-D warnings`, tests), `cargo doc --no-deps` warning-free, `cargo test --all-features`. Confirm SC-001..SC-011 covered. (SC-011)
+- [x] T033 Final gate: `task verify` green (fmt-check, clippy `-D warnings`, tests), `cargo doc --no-deps` warning-free, `cargo test --all-features`. Confirm SC-001..SC-011 covered. (SC-011)
 
 ---
 

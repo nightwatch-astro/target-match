@@ -6,7 +6,7 @@ Recorded during project setup. This crate is intentionally minimal and pure.
 
 - **Rust**, edition **2021**, `rust-version = 1.74`.
 - Toolchain pinned to **stable** with `rustfmt` + `clippy` (`rust-toolchain.toml`).
-- Task runner: **just** (`justfile`).
+- Task runner: **Task** (`Taskfile.yml`).
 
 ## Dependencies
 
@@ -41,7 +41,7 @@ and any crate pulling C/system libraries.
 ## Quality gates
 
 - `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, `cargo doc` — locally via
-  `just verify` and in GitHub Actions CI (Linux, Windows, macOS).
+  `task verify` and in GitHub Actions CI (Linux, Windows, macOS).
 - `pre-commit`: hygiene hooks + `cargo fmt`/`cargo clippy` + `gitleaks` secret scan on push.
 
 ## Agentic tooling

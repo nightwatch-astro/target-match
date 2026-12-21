@@ -115,12 +115,12 @@ module for a task-oriented walkthrough.
 ## Development
 
 Requires a stable Rust toolchain (pinned via `rust-toolchain.toml`) and, optionally,
-[`just`](https://github.com/casey/just).
+[`task`](https://taskfile.dev).
 
 ```sh
-just verify   # fmt-check + clippy (-D warnings) + tests
-just test
-just doc
+task verify   # fmt-check + clippy (-D warnings) + tests
+task test
+task doc
 ```
 
 ## License

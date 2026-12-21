@@ -21,3 +21,4 @@
 
 # APM dependencies
 apm_modules/
+.task/
