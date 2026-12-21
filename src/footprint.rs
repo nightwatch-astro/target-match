@@ -21,8 +21,8 @@ use geo::coordinate_position::{CoordPos, CoordinatePosition};
 use geo::line_intersection::line_intersection;
 use geo::orient::Direction;
 use geo::{
-    Area, BooleanOps, BoundingRect, Coord, Line, LineString, MultiPolygon, Orient, Point, Polygon,
-    Rotate,
+    Area, BooleanOps, BoundingRect, Contains, Coord, Line, LineString, MultiPolygon, Orient, Point,
+    Polygon, Rotate,
 };
 use skymath::{
     gnomonic_project, gnomonic_unproject, separation, transport_position_angle, Angle, Equatorial,
@@ -897,7 +897,14 @@ impl FootprintUnion {
         }
         let object_multi = MultiPolygon(vec![object.clone()]);
         let intersection_area = self.geometry.intersection(&object_multi).unsigned_area();
-        let covered_fraction = (intersection_area / object_area).clamp(0.0, 1.0);
+        // geo 0.34 (i_overlay 9.2) boolean ops shift vertices slightly, so the area
+        // ratio of a fully contained object can fall below 1 - FULL_COVERAGE_EPSILON.
+        // An exact containment test decides that case instead of the area ratio.
+        let covered_fraction = if self.geometry.contains(object) {
+            1.0
+        } else {
+            (intersection_area / object_area).clamp(0.0, 1.0)
+        };
         let state = if intersection_area <= 0.0 {
             CoverageState::None
         } else if covered_fraction >= 1.0 - FULL_COVERAGE_EPSILON {
