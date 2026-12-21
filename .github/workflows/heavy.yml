@@ -115,8 +115,15 @@ jobs:
         with:
           toolchain: ${{ steps.msrv.outputs.version }}
 
+      # rust-toolchain.toml pins stable for the repository, and a rustup override beats the default
+      # the action sets. RUSTUP_TOOLCHAIN beats the override, so the check runs on the declared version.
       - name: Check on the minimum Rust
-        run: cargo check --locked --all-targets --all-features
+        env:
+          RUSTUP_TOOLCHAIN: ${{ steps.msrv.outputs.version }}
+        run: |
+          set -euo pipefail
+          rustc --version
+          cargo check --locked --all-targets --all-features
 
   # Certifies fuzz_matcher on the exact head of a release PR without running it in the
   # pull_request event. fuzz-head.yml runs it on the head commit when release-please pushes the
