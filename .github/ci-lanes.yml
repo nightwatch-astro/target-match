@@ -1,27 +1,33 @@
 lanes:
   lint: {tier: pr, events: [pull_request]}
-  # The Linux leg of the rust job. A pull request runs it only when a Rust-affecting path changed:
-  # this is one crate, so every path is in it except the ones excluded here. README.md and
-  # docs/guide.md stay in because src/lib.rs compiles them as doctests. The merge queue, a push and
-  # a dispatch run it whatever changed (`force` below).
+  # The Linux leg of the rust job. A pull request runs it unless every changed path is a known
+  # non-input: one of the files below, named exactly, or a tooling directory no build reads. Any
+  # other path, a new or renamed file included (paths-filter reports a rename as a delete and an add),
+  # runs the lane. README.md and docs/guide.md are inputs (src/lib.rs compiles them as doctests), so
+  # they are not excluded; neither is anything else under docs/, tests/ or examples/. The merge
+  # queue, a push and a dispatch run the lane whatever changed (`force` below).
   rust:
     jobs: 1
     paths:
       - "**"
-      - "!**/*.md"
-      - "!docs/**"
+      - "!AGENTS.md"
+      - "!CHANGELOG.md"
+      - "!CLA.md"
+      - "!CONTRIBUTING.md"
+      - "!STACK.md"
       - "!LICENSE"
-      - "!signatures/**"
-      - "!specs/**"
-      - "!.specify/**"
+      - "!apm.yml"
+      - "!apm.lock.yaml"
+      - "!.lsp.json"
+      - "!docs/DECISIONS.md"
+      - "!signatures/cla.json"
+      - "!.project-setup/answers.toml"
+      - "!.project-setup/sources.toml"
+      - "!specs/**/*.md"
       - "!.agents/**"
       - "!.claude/**"
       - "!.codex/**"
-      - "!.project-setup/**"
-      - "!apm.yml"
-      - "!apm.lock.yaml"
-      - "README.md"
-      - "docs/guide.md"
+      - "!.specify/**"
   # The heavy tier: the Windows and macOS legs. No paths: a heavy lane takes none.
   heavy:
     tier: heavy
