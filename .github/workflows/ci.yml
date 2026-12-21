@@ -1,6 +1,6 @@
 # Managed CI: do not edit job logic here. Change parameters, or the shared workflows in sjors-agentic/ci-workflows.
 #
-# Every job runs on ubuntu-latest. ci-gate is the one check a ruleset should require.
+# All jobs use GitHub-hosted runners. ci-gate is the one check a ruleset should require.
 name: CI
 
 on:
