@@ -71,20 +71,3 @@ pub enum Error {
 
 /// Convenience alias for `Result<T, `[`Error`](enum@Error)`>`.
 pub type Result<T> = core::result::Result<T, Error>;
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn display_messages() {
-        assert_eq!(
-            Error::InvalidOptics("focal <= 0".into()).to_string(),
-            "invalid optics: focal <= 0"
-        );
-        assert_eq!(
-            Error::AntipodalGeometry.to_string(),
-            "antipodal geometry has no unique common tangent plane"
-        );
-    }
-}

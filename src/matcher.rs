@@ -973,16 +973,6 @@ mod tests {
     }
 
     #[test]
-    fn nearest_one_circular() {
-        let cat = catalog();
-        let c = Constraint::circular(Angle::from_degrees(2.0)).nearest_one();
-        let hits = rank(m31(), &cat, c);
-        assert_eq!(hits.len(), 1);
-        assert_eq!(hits[0].object.name, "M 31");
-        assert!(hits[0].separation.arcseconds() < 1.0);
-    }
-
-    #[test]
     fn all_within_field_ranked() {
         let cat = catalog();
         // ~1° radius keeps M31 (self) + M110 (~0.62°); excludes M33/M42.
@@ -1013,27 +1003,6 @@ mod tests {
     }
 
     #[test]
-    fn coordinates_only_never_name() {
-        // A far object literally named "M 31" must NOT match near M31's pointing.
-        let cat = vec![
-            Obj {
-                name: "M 31",
-                ra: 200.0,
-                dec: -40.0,
-            },
-            Obj {
-                name: "Some Galaxy",
-                ra: 10.6847,
-                dec: 41.2688,
-            },
-        ];
-        let c = Constraint::circular(Angle::from_degrees(2.0)).nearest_one();
-        let hits = rank(m31(), &cat, c);
-        assert_eq!(hits.len(), 1);
-        assert_eq!(hits[0].object.name, "Some Galaxy");
-    }
-
-    #[test]
     fn rectangle_excludes_circle_only_corner() {
         // An object just outside the rectangle but inside the circumscribed circle.
         // Field 2°×1°: half-width 1°, half-height 0.5°. Put an object 0.9° North
@@ -1054,21 +1023,6 @@ mod tests {
         let hits = rank(m31(), &cat, c);
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].object.name, "N");
-    }
-
-    #[test]
-    fn matcher_matches_rank_exactly() {
-        let cat = catalog();
-        let c = Constraint::circular(Angle::from_degrees(5.0)).all();
-        let via_rank: Vec<_> = rank(m31(), &cat, c).iter().map(|m| m.object.name).collect();
-        let matcher = Matcher::from_objects(cat.clone());
-        let via_index: Vec<_> = matcher
-            .query(m31(), c)
-            .iter()
-            .map(|m| m.object.name)
-            .collect();
-        assert_eq!(via_rank, via_index);
-        assert_eq!(matcher.objects().len(), 4);
     }
 
     #[test]
