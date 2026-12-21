@@ -1,11 +1,12 @@
 lanes:
   lint: {tier: pr, events: [pull_request]}
   # The Linux leg of the rust job. A pull request runs it unless every changed path is a known
-  # non-input: one of the files below, named exactly, or a tooling directory no build reads. Any
-  # other path, a new or renamed file included (paths-filter reports a rename as a delete and an add),
-  # runs the lane. README.md and docs/guide.md are inputs (src/lib.rs compiles them as doctests), so
-  # they are not excluded; neither is anything else under docs/, tests/ or examples/. The merge
-  # queue, a push and a dispatch run the lane whatever changed (`force` below).
+  # non-input, one of the files below, named exactly. Any other path runs the lane: a tooling
+  # directory (.agents, .claude, .codex, .specify, specs) and a new or renamed file included
+  # (paths-filter reports a rename as a delete and an add). README.md and docs/guide.md are inputs
+  # (src/lib.rs compiles them as doctests), so they are not excluded; neither is anything else
+  # under docs/, tests/ or examples/. The merge queue, a push and a dispatch run the lane whatever
+  # changed (`force` below).
   rust:
     jobs: 1
     paths:
@@ -23,11 +24,6 @@ lanes:
       - "!signatures/cla.json"
       - "!.project-setup/answers.toml"
       - "!.project-setup/sources.toml"
-      - "!specs/**/*.md"
-      - "!.agents/**"
-      - "!.claude/**"
-      - "!.codex/**"
-      - "!.specify/**"
   # The heavy tier: the Windows and macOS legs. No paths: a heavy lane takes none.
   heavy:
     tier: heavy
