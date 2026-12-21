@@ -6,12 +6,12 @@ Runnable scenarios that prove the feature works. Each maps to success criteria i
 ## Prerequisites
 
 - Stable Rust toolchain (pinned by `rust-toolchain.toml`).
-- `just` (optional) for the aggregate gate.
+- `task` (optional) for the aggregate gate.
 
 ## Build & gate
 
 ```sh
-just verify        # fmt-check + clippy -D warnings + tests   (or:)
+task verify        # fmt-check + clippy -D warnings + tests   (or:)
 cargo test --all-features
 cargo clippy --all-targets --all-features -- -D warnings
 cargo doc --no-deps
