@@ -21,8 +21,11 @@ permissions: {}
 
 # A new push cancels the PR's older run. Other runs get their own group and are never cancelled.
 # A skipped run (see `on`) has a group of its own, so it cannot cancel the run for the head.
+# A release PR is one whose branch starts release-please-- and whose author is the release App
+# (vars.RELEASE_APP_BOT_LOGIN), as the planner reads it (plan.py release_pr): the branch alone
+# proves nothing.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}${{ (github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && ((github.event.action == 'edited' && !github.event.changes.title && !github.event.changes.base) || (github.event.action == 'labeled' && github.event.label.name != 'ci:heavy'))) && '-skipped' || '' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}${{ (github.event_name == 'pull_request' && !(startsWith(github.head_ref, 'release-please--') && vars.RELEASE_APP_BOT_LOGIN != '' && github.event.pull_request.user.login == vars.RELEASE_APP_BOT_LOGIN) && ((github.event.action == 'edited' && !github.event.changes.title && !github.event.changes.base) || (github.event.action == 'labeled' && github.event.label.name != 'ci:heavy'))) && '-skipped' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -31,14 +34,16 @@ jobs:
   # previous run's ci-gate verdict then stays the head's verdict. A release PR always runs in
   # full: rc-gate reads its newest CI run for the heavy gate.
   plan:
-    if: ${{ !(github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && ((github.event.action == 'edited' && !github.event.changes.title && !github.event.changes.base) || (github.event.action == 'labeled' && github.event.label.name != 'ci:heavy'))) }}
+    if: ${{ !(github.event_name == 'pull_request' && !(startsWith(github.head_ref, 'release-please--') && vars.RELEASE_APP_BOT_LOGIN != '' && github.event.pull_request.user.login == vars.RELEASE_APP_BOT_LOGIN) && ((github.event.action == 'edited' && !github.event.changes.title && !github.event.changes.base) || (github.event.action == 'labeled' && github.event.label.name != 'ci:heavy'))) }}
     uses: sjors-agentic/ci-workflows/.github/workflows/plan.yml@0308ae804508bd405d77868001da64adb1812953 # v3.0.0
     permissions:
       contents: read
     with:
       bot-login: ${{ vars.RELEASE_APP_BOT_LOGIN }}
       # The old workflow tested every release PR on all three platforms, so keep rust on them.
-      release-pr-lanes: '["lint","rust"]'
+      # supply-chain stays: a changelog-only release PR still gets its dependency review, and the
+      # certification below (heavy-gate) waits for it.
+      release-pr-lanes: '["lint","rust","supply-chain"]'
 
   lint:
     needs: plan
@@ -111,6 +116,12 @@ jobs:
     uses: sjors-agentic/ci-workflows/.github/workflows/supply-chain.yml@0308ae804508bd405d77868001da64adb1812953 # v3.0.0
     permissions:
       contents: read
+    with:
+      # A release PR gets a full audit, not the diff of its changed files: a changelog or manifest
+      # edit would otherwise audit nothing. The dependency review still compares the PR's base and
+      # head. v3.0.0 audits the PR's merge checkout and has no `ref` input, so the exact head is a
+      # central ask (reported with this change); heavy-gate requires this job on a release PR.
+      mode: ${{ (github.event_name == 'pull_request' && startsWith(github.head_ref, 'release-please--') && vars.RELEASE_APP_BOT_LOGIN != '' && github.event.pull_request.user.login == vars.RELEASE_APP_BOT_LOGIN) && 'full' || 'auto' }}
 
   security:
     needs: plan
@@ -137,17 +148,21 @@ jobs:
   # label and a release PR, and nightly in nightly.yml. Any other run skips it, and ci-gate
   # accepts the skip. rc-gate reads this job's gate ("heavy / heavy-gate") on a release PR. On a
   # release PR that gate also waits for the fuzz-head.yml run on the head commit
-  # (actions: read lets it look the run up).
+  # (actions: read lets it look the run up) and for the supply-chain job. Every heavy run also
+  # checks the crate on its declared rust-version.
   heavy:
-    needs: plan
+    needs: [plan, supply-chain]
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes).heavy }}
     uses: ./.github/workflows/heavy.yml
     permissions:
       contents: read
       actions: read
+    with:
+      # heavy-gate requires this to be success on a release PR, so certification waits for the audit.
+      supply-chain-result: ${{ needs.supply-chain.result }}
 
   ci-gate:
-    if: ${{ always() && !(github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') && ((github.event.action == 'edited' && !github.event.changes.title && !github.event.changes.base) || (github.event.action == 'labeled' && github.event.label.name != 'ci:heavy'))) }}
+    if: ${{ always() && !(github.event_name == 'pull_request' && !(startsWith(github.head_ref, 'release-please--') && vars.RELEASE_APP_BOT_LOGIN != '' && github.event.pull_request.user.login == vars.RELEASE_APP_BOT_LOGIN) && ((github.event.action == 'edited' && !github.event.changes.title && !github.event.changes.base) || (github.event.action == 'labeled' && github.event.label.name != 'ci:heavy'))) }}
     needs: [plan, lint, rust, heavy, supply-chain, security, secrets-scan, pr-title]
     uses: sjors-agentic/ci-workflows/.github/workflows/ci-gate.yml@0308ae804508bd405d77868001da64adb1812953 # v3.0.0
     permissions: {}

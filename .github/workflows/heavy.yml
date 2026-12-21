@@ -6,10 +6,19 @@
 # A pull_request run leaves out the Bolero binary (fuzz_matcher). Nightly and dispatch runs include
 # it. A release PR still certifies it on the exact head: exact-head-fuzz waits for the fuzz-head.yml
 # run on that commit (a push run, outside the pull_request event), and heavy-gate needs that job.
+#
+# A release PR is certified on its exact head by two more checks: exact-head-fuzz, and the
+# supply-chain job of the calling run (heavy-gate reads its result). A release PR is one whose branch starts
+# release-please-- and whose author is the release App, as the planner reads it.
 name: heavy
 
 on:
   workflow_call:
+    inputs:
+      supply-chain-result:
+        description: Result of the calling run's supply-chain job. A release PR needs success.
+        type: string
+        default: ""
 
 permissions: {}
 
@@ -91,9 +100,11 @@ jobs:
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           HEAD_REF: ${{ github.head_ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          BOT_LOGIN: ${{ vars.RELEASE_APP_BOT_LOGIN }}
         run: |
           set -euo pipefail
-          if [ "$EVENT_NAME" != pull_request ] || [ "$HEAD_REPO" != "$REPO" ] || [[ "$HEAD_REF" != release-please--* ]]; then
+          if [ "$EVENT_NAME" != pull_request ] || [ "$HEAD_REPO" != "$REPO" ] || [[ "$HEAD_REF" != release-please--* ]] || [ -z "$BOT_LOGIN" ] || [ "$PR_AUTHOR" != "$BOT_LOGIN" ]; then
             echo "Not a release PR: nothing to wait for."
             exit 0
           fi
@@ -135,4 +146,16 @@ jobs:
     steps:
       - env:
           NEEDS: ${{ toJSON(needs) }}
-        run: jq -e 'to_entries | all(.value.result == "success")' <<<"$NEEDS"
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          BOT_LOGIN: ${{ vars.RELEASE_APP_BOT_LOGIN }}
+          SUPPLY_CHAIN: ${{ inputs.supply-chain-result }}
+        run: |
+          set -euo pipefail
+          jq -e 'to_entries | all(.value.result == "success")' <<<"$NEEDS"
+          # A release PR is certified only with its supply-chain audit and dependency review passed.
+          if [ "$EVENT_NAME" = pull_request ] && [[ "$HEAD_REF" == release-please--* ]] && [ -n "$BOT_LOGIN" ] && [ "$PR_AUTHOR" = "$BOT_LOGIN" ] && [ "$SUPPLY_CHAIN" != success ]; then
+            echo "::error::supply-chain result is '${SUPPLY_CHAIN:-missing}'; a release PR needs success"
+            exit 1
+          fi
