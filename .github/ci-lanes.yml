@@ -1,8 +1,27 @@
 lanes:
   lint: {tier: pr, events: [pull_request]}
-  # The Linux leg of the rust job.
+  # The Linux leg of the rust job. A pull request runs it only when a Rust-affecting path changed:
+  # this is one crate, so every path is in it except the ones excluded here. README.md and
+  # docs/guide.md stay in because src/lib.rs compiles them as doctests. The merge queue, a push and
+  # a dispatch run it whatever changed (`force` below).
   rust:
     jobs: 1
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!docs/**"
+      - "!LICENSE"
+      - "!signatures/**"
+      - "!specs/**"
+      - "!.specify/**"
+      - "!.agents/**"
+      - "!.claude/**"
+      - "!.codex/**"
+      - "!.project-setup/**"
+      - "!apm.yml"
+      - "!apm.lock.yaml"
+      - "README.md"
+      - "docs/guide.md"
   # The heavy tier: the Windows and macOS legs. No paths: a heavy lane takes none.
   heavy:
     tier: heavy
@@ -11,3 +30,9 @@ lanes:
   secrets-scan: {}
   pr-title:
     events: [pull_request]
+# merge_group joins the default events so the queue always runs the full Rust suite.
+force:
+  push: all
+  schedule: all
+  workflow_dispatch: all
+  merge_group: [rust]
