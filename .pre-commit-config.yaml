@@ -2,7 +2,8 @@
 # Install with: pre-commit install -t pre-commit -t pre-push
 minimum_pre_commit_version: "3.5.0"
 
-# Hygiene + Rust checks run at commit time; only the secret scan runs on push.
+# Hygiene checks run at commit time. The Rust fmt and Clippy hooks and the secret scan run on
+# push, so CI's prek stage (pre-commit) skips them: the shared lint job owns fmt and Clippy there.
 default_stages: [pre-commit]
 
 # Never reformat vendored / generated agentic tooling or the SpecKit scaffold —
@@ -25,19 +26,22 @@ repos:
       - id: mixed-line-ending
         args: ["--fix=lf"]
 
-  # Rust format + lint, run through the project toolchain (rust files only).
+  # Rust format + lint, run through the project toolchain (rust files only). Pre-push only: CI
+  # runs both in the shared lint job (`clippy-features: all`), so they stay out of its prek run.
   - repo: local
     hooks:
       - id: cargo-fmt
         name: cargo fmt
         entry: cargo fmt --
         language: system
+        stages: [pre-push]
         types: [rust]
         pass_filenames: false
       - id: cargo-clippy
         name: cargo clippy
         entry: cargo clippy --all-targets --all-features -- -D warnings
         language: system
+        stages: [pre-push]
         types: [rust]
         pass_filenames: false
 

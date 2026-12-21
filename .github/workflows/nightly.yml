@@ -35,6 +35,7 @@ jobs:
     uses: ./.github/workflows/heavy.yml
     permissions:
       contents: read
+      actions: read # heavy.yml's exact-head job asks for it; it does nothing on a schedule
 
   # The audits run every night, whatever `since` says: a new advisory appears without a commit.
   supply-chain:

@@ -1,4 +1,4 @@
-# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in sjors-agentic/ci-workflows.
+# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in srobroek/ci-workflows.
 #
 # All jobs use GitHub-hosted runners. ci-gate is the one check a ruleset should require.
 name: CI
@@ -9,6 +9,9 @@ on:
   pull_request:
     # edited: a retitled PR runs pr-title again. ready_for_review: ci-gate fails on a draft.
     # labeled: the ci:heavy label starts a run that includes the heavy tier.
+    # A body edit or a label other than ci:heavy starts a run that skips every job (the `if` on plan
+    # and ci-gate), so it neither reruns CI nor cancels the run for the head. A title or base edit,
+    # new code, a reopen and a draft turned ready all still run in full.
     types: [opened, edited, synchronize, reopened, ready_for_review, labeled]
   # The merge queue runs CI on each entry; ci-gate is the required check there too.
   merge_group:
@@ -17,20 +20,30 @@ on:
 permissions: {}
 
 # A new push cancels the PR's older run. Other runs get their own group and are never cancelled.
+# A skipped run (see `on`) has a group of its own, so it cannot cancel the run for the head.
+# A release PR is one whose branch starts release-please-- and whose author is the release App
+# (vars.RELEASE_APP_BOT_LOGIN), as the planner reads it (plan.py release_pr): the branch alone
+# proves nothing.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}${{ (github.event_name == 'pull_request' && !(startsWith(github.head_ref, 'release-please--') && vars.RELEASE_APP_BOT_LOGIN != '' && github.event.pull_request.user.login == vars.RELEASE_APP_BOT_LOGIN) && ((github.event.action == 'edited' && !github.event.changes.title && !github.event.changes.base) || (github.event.action == 'labeled' && github.event.label.name != 'ci:heavy'))) && '-skipped' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Decides which lanes run. The lanes are in .github/ci-lanes.yml.
+  # Skipped, with everything after it, on an edit or label that changes nothing CI checks. The
+  # previous run's ci-gate verdict then stays the head's verdict. A release PR always runs in
+  # full: rc-gate reads its newest CI run for the heavy gate.
   plan:
+    if: ${{ !(github.event_name == 'pull_request' && !(startsWith(github.head_ref, 'release-please--') && vars.RELEASE_APP_BOT_LOGIN != '' && github.event.pull_request.user.login == vars.RELEASE_APP_BOT_LOGIN) && ((github.event.action == 'edited' && !github.event.changes.title && !github.event.changes.base) || (github.event.action == 'labeled' && github.event.label.name != 'ci:heavy'))) }}
     uses: sjors-agentic/ci-workflows/.github/workflows/plan.yml@0308ae804508bd405d77868001da64adb1812953 # v3.0.0
     permissions:
       contents: read
     with:
       bot-login: ${{ vars.RELEASE_APP_BOT_LOGIN }}
       # The old workflow tested every release PR on all three platforms, so keep rust on them.
-      release-pr-lanes: '["lint","rust"]'
+      # supply-chain stays: a changelog-only release PR still gets its dependency review, and the
+      # certification below (heavy-gate) waits for it.
+      release-pr-lanes: '["lint","rust","supply-chain"]'
 
   lint:
     needs: plan
@@ -40,11 +53,15 @@ jobs:
       contents: read
     with:
       languages: '["rust"]'
+      # The only place fmt and Clippy run on a pull request: cargo fmt --check, then Clippy over all
+      # targets and features, with warnings denied. The rust job below runs neither.
+      clippy-features: all
 
   # Stays local: the shared test.yml runs nextest with --locked, and this job also checks
   # rustdoc. It runs on Linux only; the Windows and macOS legs are the heavy tier (heavy.yml).
+  # fmt and Clippy belong to the lint job above, so they do not repeat here.
   rust:
-    name: fmt · clippy · test
+    name: test · docs
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes).rust }}
     runs-on: ubuntu-latest
@@ -75,17 +92,20 @@ jobs:
       - uses: sjors-agentic/ci-workflows/actions/setup-ci@0308ae804508bd405d77868001da64adb1812953 # v3.0.0
         with:
           install: none
+          cargo-tools: cargo-nextest
 
-      - name: Format
-        if: ${{ github.event_name == 'pull_request' }}
-        run: cargo fmt --check
-
-      - name: Clippy
-        if: ${{ github.event_name == 'pull_request' }}
-        run: cargo clippy --all-targets --all-features
-
+      # nextest on the repository's `ci` profile (.config/nextest.toml), plus the doctests, with the
+      # slowest tests listed in the step summary. Every pull request event, a release PR and a
+      # ci:heavy PR included, leaves out the Bolero binary, whose committed-corpus replay is fuzz.
+      # The merge queue, a push and a dispatch replay it. A release PR gets it from the exact-head
+      # run in fuzz-head.yml, which heavy / heavy-gate waits for (heavy.yml).
       - name: Test
-        run: cargo test --all-features
+        uses: sjors-agentic/ci-workflows/actions/test@0308ae804508bd405d77868001da64adb1812953 # v3.0.0
+        with:
+          runner: nextest
+          features: all-features
+          doctests: true
+          args: ${{ github.event_name == 'pull_request' && '-E "not binary(fuzz_matcher)"' || '' }}
 
       - name: Docs
         run: cargo doc --no-deps
@@ -96,6 +116,12 @@ jobs:
     uses: sjors-agentic/ci-workflows/.github/workflows/supply-chain.yml@0308ae804508bd405d77868001da64adb1812953 # v3.0.0
     permissions:
       contents: read
+    with:
+      # A release PR gets a full audit, not the diff of its changed files: a changelog or manifest
+      # edit would otherwise audit nothing. The dependency review still compares the PR's base and
+      # head. v3.0.0 audits the PR's merge checkout and has no `ref` input, so the exact head is a
+      # central ask (reported with this change); heavy-gate requires this job on a release PR.
+      mode: ${{ (github.event_name == 'pull_request' && startsWith(github.head_ref, 'release-please--') && vars.RELEASE_APP_BOT_LOGIN != '' && github.event.pull_request.user.login == vars.RELEASE_APP_BOT_LOGIN) && 'full' || 'auto' }}
 
   security:
     needs: plan
@@ -120,16 +146,23 @@ jobs:
 
   # The heavy tier (docs/test-tiers.md): Windows and macOS. It runs on dispatch, the ci:heavy
   # label and a release PR, and nightly in nightly.yml. Any other run skips it, and ci-gate
-  # accepts the skip. rc-gate reads this job's gate ("heavy / heavy-gate") on a release PR.
+  # accepts the skip. rc-gate reads this job's gate ("heavy / heavy-gate") on a release PR. On a
+  # release PR that gate also waits for the fuzz-head.yml run on the head commit
+  # (actions: read lets it look the run up) and for the supply-chain job. Every heavy run also
+  # checks the crate on its declared rust-version.
   heavy:
-    needs: plan
+    needs: [plan, supply-chain]
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes).heavy }}
     uses: ./.github/workflows/heavy.yml
     permissions:
       contents: read
+      actions: read
+    with:
+      # heavy-gate requires this to be success on a release PR, so certification waits for the audit.
+      supply-chain-result: ${{ needs.supply-chain.result }}
 
   ci-gate:
-    if: ${{ always() }}
+    if: ${{ always() && !(github.event_name == 'pull_request' && !(startsWith(github.head_ref, 'release-please--') && vars.RELEASE_APP_BOT_LOGIN != '' && github.event.pull_request.user.login == vars.RELEASE_APP_BOT_LOGIN) && ((github.event.action == 'edited' && !github.event.changes.title && !github.event.changes.base) || (github.event.action == 'labeled' && github.event.label.name != 'ci:heavy'))) }}
     needs: [plan, lint, rust, heavy, supply-chain, security, secrets-scan, pr-title]
     uses: sjors-agentic/ci-workflows/.github/workflows/ci-gate.yml@0308ae804508bd405d77868001da64adb1812953 # v3.0.0
     permissions: {}
