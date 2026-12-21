@@ -319,8 +319,14 @@ confirm each result is identical to the stateless scan for the same pointing and
   repeated runs and across the stateless and prebuilt paths.
 - **SC-009**: Field derivation is binning-aware — doubling binning doubles pixel scale and
   field extents within floating-point tolerance.
-- **SC-010**: No public API performs I/O or references a catalogue, and matching never reads a
-  name field — proven by a test in which a mislabelled object still matches purely by position.
+- **SC-010**: No public API performs I/O or references a catalogue, and matching reads only
+  `SkyObject::position()`. The trait has no other method, so a name cannot reach the matcher.
+  The unit test `coordinates_only_never_name` in `src/matcher.rs` checks one mislabelled entry.
+
+  > **Amendment 2026-12-21 (owner decision 10:40Z):** SC-010 said "proven by a test in which a
+  > mislabelled object still matches purely by position". It now says "reads only
+  > `SkyObject::position()`". The type signature proves that. `tests/coordinates_only.rs` repeated
+  > the unit test in `src/matcher.rs`, so it was deleted.
 - **SC-011**: The test suite passes, lint is clean under warnings-as-errors, documentation
   builds without warnings, and every public item is documented.
 
