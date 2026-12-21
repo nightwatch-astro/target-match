@@ -325,8 +325,9 @@ confirm each result is identical to the stateless scan for the same pointing and
 
   > **Amendment 2026-12-21 (owner decision 10:40Z):** SC-010 said "proven by a test in which a
   > mislabelled object still matches purely by position". It now says "reads only
-  > `SkyObject::position()`". The type signature proves that. `tests/coordinates_only.rs` repeated
-  > the unit test in `src/matcher.rs`, so it was deleted.
+  > `SkyObject::position()`". The type signature proves that. The separate integration test file
+  > repeated the unit test in `src/matcher.rs`, so it was deleted, and the unit test now uses
+  > `.all()` to keep the integration test's assertion that exactly one entry matches.
 - **SC-011**: The test suite passes, lint is clean under warnings-as-errors, documentation
   builds without warnings, and every public item is documented.
 
