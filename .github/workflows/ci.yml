@@ -1,4 +1,4 @@
-# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in sjors-agentic/ci-workflows.
+# Managed CI: do not edit job logic here. Change parameters, or the shared workflows in srobroek/ci-workflows.
 #
 # All jobs use GitHub-hosted runners. ci-gate is the one check a ruleset should require.
 name: CI
@@ -40,11 +40,15 @@ jobs:
       contents: read
     with:
       languages: '["rust"]'
+      # The only place fmt and Clippy run on a pull request: cargo fmt --check, then Clippy over all
+      # targets and features, with warnings denied. The rust job below runs neither.
+      clippy-features: all
 
   # Stays local: the shared test.yml runs nextest with --locked, and this job also checks
   # rustdoc. It runs on Linux only; the Windows and macOS legs are the heavy tier (heavy.yml).
+  # fmt and Clippy belong to the lint job above, so they do not repeat here.
   rust:
-    name: fmt · clippy · test
+    name: test · docs
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes).rust }}
     runs-on: ubuntu-latest
@@ -75,14 +79,6 @@ jobs:
       - uses: sjors-agentic/ci-workflows/actions/setup-ci@0308ae804508bd405d77868001da64adb1812953 # v3.0.0
         with:
           install: none
-
-      - name: Format
-        if: ${{ github.event_name == 'pull_request' }}
-        run: cargo fmt --check
-
-      - name: Clippy
-        if: ${{ github.event_name == 'pull_request' }}
-        run: cargo clippy --all-targets --all-features
 
       - name: Test
         run: cargo test --all-features
