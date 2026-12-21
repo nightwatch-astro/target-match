@@ -227,25 +227,37 @@ fn common_plane_area_ratio_tracks_spherical_reference_across_the_field() {
     }
 }
 
+fn rectangle_with_corners(corners: Vec<Equatorial>, id: &str) -> Result<SkyFootprint, Error> {
+    SkyFootprint::new(
+        eq(0.0, 0.0),
+        corners,
+        Angle::from_degrees(0.0),
+        ImageParity::Direct,
+        provenance(id),
+    )
+}
+
 #[test]
-fn invalid_boundaries_epochs_projection_and_antipodes_are_typed() {
+fn blank_provenance_is_rejected() {
     assert!(matches!(
         FootprintProvenance::new("  "),
         Err(Error::InvalidFootprint { .. })
     ));
+}
 
+#[test]
+fn boundary_with_fewer_than_three_corners_is_rejected() {
     let centre = eq(0.0, 0.0);
+    let corners = vec![sky(centre, -0.01, 0.0), sky(centre, 0.01, 0.0)];
     assert!(matches!(
-        SkyFootprint::new(
-            centre,
-            vec![sky(centre, -0.01, 0.0), sky(centre, 0.01, 0.0)],
-            Angle::from_degrees(0.0),
-            ImageParity::Direct,
-            provenance("short"),
-        ),
+        rectangle_with_corners(corners, "short"),
         Err(Error::InvalidFootprint { .. })
     ));
+}
 
+#[test]
+fn self_intersecting_boundary_is_rejected() {
+    let centre = eq(0.0, 0.0);
     let bow_tie = vec![
         sky(centre, -0.01, -0.01),
         sky(centre, 0.01, 0.01),
@@ -253,28 +265,23 @@ fn invalid_boundaries_epochs_projection_and_antipodes_are_typed() {
         sky(centre, 0.01, -0.01),
     ];
     assert!(matches!(
-        SkyFootprint::new(
-            centre,
-            bow_tie,
-            Angle::from_degrees(0.0),
-            ImageParity::Direct,
-            provenance("bow-tie"),
-        ),
+        rectangle_with_corners(bow_tie, "bow-tie"),
         Err(Error::InvalidFootprint { .. })
     ));
+}
 
+#[test]
+fn corners_beyond_the_projection_horizon_fail_projection() {
     let horizon = vec![eq(100.0, 0.0), eq(110.0, 1.0), eq(110.0, -1.0)];
     assert!(matches!(
-        SkyFootprint::new(
-            centre,
-            horizon,
-            Angle::from_degrees(0.0),
-            ImageParity::Direct,
-            provenance("horizon"),
-        ),
+        rectangle_with_corners(horizon, "horizon"),
         Err(Error::ProjectionFailed(_))
     ));
+}
 
+#[test]
+fn comparing_footprints_of_different_epochs_is_rejected() {
+    let centre = eq(0.0, 0.0);
     let dated = Equatorial::at_epoch(
         Angle::from_degrees(0.0),
         Angle::from_degrees(0.0),
@@ -298,7 +305,11 @@ fn invalid_boundaries_epochs_projection_and_antipodes_are_typed() {
         compare_footprints(&j2000, &dated_footprint),
         Err(Error::FootprintEpochMismatch)
     );
+}
 
+#[test]
+fn comparing_antipodal_footprints_is_rejected() {
+    let j2000 = local_rectangle("j2000", eq(0.0, 0.0), 0.01, 0.01, 0.0, ImageParity::Direct);
     let opposite = local_rectangle(
         "opposite",
         eq(180.0, 0.0),
@@ -360,7 +371,10 @@ fn rotation_coverage_reports_multiple_closed_intervals() {
             );
         }
     }
+}
 
+#[test]
+fn invalid_bands_and_rotation_searches_are_rejected() {
     assert!(CoverageBand::new(0.8, 0.2).is_err());
     assert!(RotationSearch::new(
         Angle::from_degrees(10.0),
