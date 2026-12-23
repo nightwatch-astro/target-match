@@ -58,7 +58,7 @@ jobs:
       clippy-features: all
 
   # Stays local: the shared test.yml runs nextest with --locked, and this job also checks
-  # rustdoc. It runs on Linux only; the Windows leg is the heavy tier (heavy.yml).
+  # rustdoc. It runs on Linux only: the crate has no OS-specific code, so there is no Windows leg.
   # fmt and Clippy belong to the lint job above, so they do not repeat here.
   rust:
     name: test · docs
@@ -169,8 +169,9 @@ jobs:
     uses: sjors-agentic/ci-workflows/.github/workflows/pr-title.yml@eb63735ff426eb8373feadb52f2de828c5398242 # v3.5.2
     permissions: {}
 
-  # The heavy tier (docs/test-tiers.md): Windows. It runs on dispatch, the ci:heavy label, a
-  # release PR, the merge queue and a push (ci-lanes.yml force), and nightly in nightly.yml. Any
+  # The heavy tier (docs/test-tiers.md): the full suite, msrv and exact-head fuzz. It runs on
+  # dispatch, the ci:heavy label, a release PR, the merge queue and a push (ci-lanes.yml force),
+  # and nightly in nightly.yml. Any
   # other pull_request run skips it, and ci-gate accepts the skip. rc-gate reads this job's gate
   # ("heavy / heavy-gate") on a release PR. On a release PR that gate also waits for the
   # fuzz-head.yml run on the head commit (actions: read lets it look the run up) and for the
