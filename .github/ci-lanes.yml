@@ -24,7 +24,7 @@ lanes:
       - "!signatures/cla.json"
       - "!.project-setup/answers.toml"
       - "!.project-setup/sources.toml"
-  # The heavy tier: the minimum-Rust check and the exact-head fuzz. No paths: a heavy lane takes none.
+  # The heavy tier: the full suite, the minimum-Rust check and the exact-head fuzz. No paths: a heavy lane takes none.
   heavy:
     tier: heavy
   supply-chain: {}
