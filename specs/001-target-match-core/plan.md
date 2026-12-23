@@ -27,7 +27,7 @@ no I/O.
 **Testing**: `cargo test` — unit tests per module, property tests via `proptest`, known-value
 tests (M31/M110/M42; ASI2600 on 800 mm), and stateless-vs-prebuilt equivalence.
 
-**Target Platform**: any Rust target (pure computation, MSVC-safe); CI on Linux/Windows.
+**Target Platform**: any Rust target (pure computation, MSVC-safe); CI on Linux.
 
 **Project Type**: single library crate.
 
