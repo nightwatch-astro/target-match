@@ -678,9 +678,9 @@ checksum = "d7f45b8998ced5134fb1d75732c77842a3e888f19c1ff98481822e8fbfbf930b"
 
 [[package]]
 name = "skymath"
-version = "0.6.0"
+version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c2a79e14882fa3b8890da09ab6c285953fc3ad0fa801bdb73bacf1492309091c"
+checksum = "f8778103b2c0df97997a13aaf7ca04ba98e406cdd1bbab48bbe364a0afeedd78"
 dependencies = [
  "serde",
  "thiserror",
