@@ -1,7 +1,8 @@
 # Managed CI: do not edit job logic here. Change parameters, or the shared workflows in sjors-agentic/ci-workflows.
 #
-# The heavy tier (T3): the Windows and macOS legs. It runs on dispatch, the ci:heavy label, the
-# nightly schedule and the release PR, so a platform regression still blocks a release.
+# The heavy tier (T3): the Windows leg (the crate has no macOS-specific code). It runs on
+# dispatch, the ci:heavy label, the nightly schedule and the release PR, so a platform regression
+# still blocks a release. ci-lanes.yml also forces it in the merge queue and on a push.
 #
 # A pull_request run leaves out the Bolero binary (fuzz_matcher). Nightly and dispatch runs include
 # it. A release PR still certifies it on the exact head: exact-head-fuzz waits for the fuzz-head.yml
@@ -34,7 +35,7 @@ jobs:
       fail-fast: false
       matrix:
         # Pure-Rust crate: verify it stays portable across platforms.
-        os: [windows-latest, macos-latest]
+        os: [windows-latest]
     defaults:
       run:
         shell: bash

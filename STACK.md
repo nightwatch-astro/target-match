@@ -41,7 +41,7 @@ and any crate pulling C/system libraries.
 ## Quality gates
 
 - `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, `cargo doc` — locally via
-  `task verify` and in GitHub Actions CI (Linux, Windows, macOS).
+  `task verify` and in GitHub Actions CI (Linux, Windows).
 - `pre-commit`: hygiene hooks + `cargo fmt`/`cargo clippy` + `gitleaks` secret scan on push.
 
 ## Agentic tooling
