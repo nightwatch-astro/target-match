@@ -27,9 +27,8 @@ lanes:
   # The heavy tier: the full suite, the minimum-Rust check and the exact-head fuzz. No paths: a heavy lane takes none.
   heavy:
     tier: heavy
-  supply-chain: {}
-  security: {}
-  secrets-scan: {}
+  # supply-chain audit, security checks and secrets scan in one job (static-checks.yml).
+  static-checks: {}
   pr-title:
     events: [pull_request]
 # merge_group joins the default events so the queue always runs the full Rust suite.
