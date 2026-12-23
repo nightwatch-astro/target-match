@@ -10,6 +10,9 @@ documentation = "https://docs.rs/target-match"
 readme = "README.md"
 keywords = ["astronomy", "astrophotography", "catalog", "coordinates", "fov"]
 categories = ["science", "mathematics"]
+# The published package carries the crate itself plus docs/guide.md, which lib.rs
+# renders via include_str!. A new directory never ships by default.
+include = ["/src/**", "/docs/guide.md", "/Cargo.toml", "/README.md", "/LICENSE*", "/CHANGELOG.md"]
 
 # docs.rs builds with default features only unless told otherwise; include the
 # optional `serde` derives in the generated API documentation.
