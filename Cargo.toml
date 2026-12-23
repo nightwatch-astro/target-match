@@ -27,7 +27,7 @@ serde = ["dep:serde", "skymath/serde"]
 # geometry, precession. target-match's public API uses these types directly
 # (re-exported as `target_match::skymath`), so this version must match the one
 # consumers use for skymath's own planning surface.
-skymath = "=0.6.0"
+skymath = "0.7.2"
 # Hole-aware polygon intersection and union. Its geometry types remain private.
 geo = { version = "=0.34.0", default-features = false }
 # Typed public error enum. Pure-Rust, proc-macro only — no runtime weight.
