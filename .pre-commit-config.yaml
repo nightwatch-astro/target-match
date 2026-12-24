@@ -5,6 +5,8 @@ minimum_pre_commit_version: "3.5.0"
 # Hygiene checks run at commit time. The Rust fmt and Clippy hooks and the secret scan run on
 # push, so CI's prek stage (pre-commit) skips them: the shared lint job owns fmt and Clippy there.
 default_stages: [pre-commit]
+# A plain `prek install` installs the push hooks too (cargo fmt, Clippy, gitleaks, hygiene-deps).
+default_install_hook_types: [pre-commit, pre-push]
 
 # Never reformat vendored / generated agentic tooling or the SpecKit scaffold —
 # those files are managed by APM / spec-kit, not by this repo's style rules.
@@ -50,4 +52,24 @@ repos:
     rev: v8.21.2
     hooks:
       - id: gitleaks
+        stages: [pre-push]
+
+  # Hygiene hooks (ci-workflows presets/prek/hygiene.yaml, v3.7.0): tasks of the shared
+  # taskfiles/hygiene.yml that Taskfile.yml includes. Warn only: HYGIENE_ENFORCE is none there.
+  - repo: local
+    hooks:
+      - id: hygiene-staged
+        name: complexity of the staged functions (new or worse than HEAD)
+        entry: bash -c '[ -n "${CI:-}" ] && exit 0; exec task hygiene:staged'
+        language: system
+        pass_filenames: false
+        files: >-
+          \.(py|rs|go|[cm]?[jt]sx?|java|kt|scala|c|h|cc|cpp|hpp|cs|rb|php|swift|lua)$
+        stages: [pre-commit]
+      - id: hygiene-deps
+        name: dead code and unused dependencies new against the default branch
+        entry: task hygiene:diff "HYGIENE_CHECKS=shear vulture"
+        language: system
+        pass_filenames: false
+        always_run: true
         stages: [pre-push]

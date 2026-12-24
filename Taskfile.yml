@@ -1,15 +1,30 @@
 # target-match task runner. Run `task` to list tasks.
 version: '3.55'
 
+# The hygiene checks (dead code, unused dependencies, duplication, complexity) run warn-only, with the
+# same settings as lint.yml's hygiene inputs. HYGIENE_CHECKS stays unset so the hygiene-deps hook's
+# own argument applies. HYGIENE_EXCLUDE lists the vendored agent tooling (spec-kit, skills, hooks)
+# that .pre-commit-config.yaml's exclude also skips.
+vars:
+  HYGIENE_ENFORCE: none
+  HYGIENE_EXCLUDE: |-
+    .agents/**
+    .claude/**
+    .codex/**
+    .specify/**
+
 # setup, lint-changed, test-heavy and ci come from sjors-agentic/ci-workflows at an exact release
 # tag, which Renovate bumps (ci-workflows docs/taskfiles.md). test, lint and check stay local.
 includes:
   ci:
-    taskfile: https://github.com/sjors-agentic/ci-workflows.git//taskfiles/ci.yml?ref=v3.5.2
+    taskfile: https://github.com/sjors-agentic/ci-workflows.git//taskfiles/ci.yml?ref=v3.7.0
     flatten: true
     excludes: [test, lint, check]
+  hygiene:
+    taskfile: https://github.com/sjors-agentic/ci-workflows.git//taskfiles/hygiene.yml?ref=v3.7.0
+    flatten: true
   rust:
-    taskfile: https://github.com/sjors-agentic/ci-workflows.git//taskfiles/rust.yml?ref=v3.5.2
+    taskfile: https://github.com/sjors-agentic/ci-workflows.git//taskfiles/rust.yml?ref=v3.7.0
     flatten: true
 
 tasks:

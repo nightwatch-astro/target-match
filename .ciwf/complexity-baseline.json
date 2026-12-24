@@ -1,0 +1,12 @@
+{
+  "limit": 15,
+  "functions": {
+    "src/footprint.rs::polygon_from_coordinates": 17
+  },
+  "grown": [
+    {
+      "reason": "first baseline",
+      "count": 1
+    }
+  ]
+}

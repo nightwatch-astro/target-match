@@ -10,7 +10,7 @@
 # run on that commit (a push run, outside the pull_request event), and heavy-gate needs that job.
 #
 # A release PR is certified on its exact head by three more checks: msrv (a locked, all-features
-# cargo check on the rust-version in Cargo.toml), exact-head-fuzz, and the supply-chain job of the
+# cargo check on the rust-version in Cargo.toml), exact-head-fuzz, and the static-checks job of the
 # calling run (heavy-gate reads its result). A release PR is one whose branch starts
 # release-please-- and whose author is the release App, as the planner reads it.
 name: heavy
@@ -19,7 +19,7 @@ on:
   workflow_call:
     inputs:
       supply-chain-result:
-        description: Result of the calling run's supply-chain job. A release PR needs success.
+        description: Result of the calling run's static-checks job (audit, security, secrets). A release PR needs success.
         type: string
         default: ""
 
@@ -56,7 +56,7 @@ jobs:
           toolchain: stable
           components: clippy
 
-      - uses: sjors-agentic/ci-workflows/actions/setup-ci@eb63735ff426eb8373feadb52f2de828c5398242 # v3.5.2
+      - uses: sjors-agentic/ci-workflows/actions/setup-ci@544f376abd2b5c105f52408287f6cd5b649e809c # v3.7.0
         with:
           install: none
           cargo-tools: cargo-nextest
@@ -199,8 +199,8 @@ jobs:
         run: |
           set -euo pipefail
           jq -e 'to_entries | all(.value.result == "success")' <<<"$NEEDS"
-          # A release PR is certified only with its supply-chain audit and dependency review passed.
+          # A release PR is certified only with its static-checks job (supply-chain audit, dependency review, security, secrets) passed.
           if [ "$EVENT_NAME" = pull_request ] && [[ "$HEAD_REF" == release-please--* ]] && [ -n "$BOT_LOGIN" ] && [ "$PR_AUTHOR" = "$BOT_LOGIN" ] && [ "$SUPPLY_CHAIN" != success ]; then
-            echo "::error::supply-chain result is '${SUPPLY_CHAIN:-missing}'; a release PR needs success"
+            echo "::error::static-checks result is '${SUPPLY_CHAIN:-missing}'; a release PR needs success"
             exit 1
           fi
