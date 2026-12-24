@@ -35,7 +35,7 @@ jobs:
   # full: rc-gate reads its newest CI run for the heavy gate.
   plan:
     if: ${{ !(github.event_name == 'pull_request' && !(startsWith(github.head_ref, 'release-please--') && vars.RELEASE_APP_BOT_LOGIN != '' && github.event.pull_request.user.login == vars.RELEASE_APP_BOT_LOGIN) && ((github.event.action == 'edited' && !github.event.changes.title && !github.event.changes.base) || (github.event.action == 'labeled' && github.event.label.name != 'ci:heavy'))) }}
-    uses: sjors-agentic/ci-workflows/.github/workflows/plan.yml@63a8cb9af0ad46cc45a2ea78c8176a1be8b8cbdf # v3.8.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/plan.yml@e88509901a94a20ed66b45d4e8c72f76304d3209 # v3.10.1
     permissions:
       contents: read
     with:
@@ -48,7 +48,7 @@ jobs:
   lint:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes).lint }}
-    uses: sjors-agentic/ci-workflows/.github/workflows/lint.yml@63a8cb9af0ad46cc45a2ea78c8176a1be8b8cbdf # v3.8.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/lint.yml@e88509901a94a20ed66b45d4e8c72f76304d3209 # v3.10.1
     permissions:
       contents: read
     with:
@@ -97,7 +97,7 @@ jobs:
 
       # Caches follow sjors-agentic/ci-workflows docs/caching.md: rust-cache on hosted runners.
       # Only trusted runs save.
-      - uses: sjors-agentic/ci-workflows/actions/setup-ci@63a8cb9af0ad46cc45a2ea78c8176a1be8b8cbdf # v3.8.0
+      - uses: sjors-agentic/ci-workflows/actions/setup-ci@e88509901a94a20ed66b45d4e8c72f76304d3209 # v3.10.1
         with:
           install: none
           cargo-tools: cargo-nextest
@@ -119,7 +119,7 @@ jobs:
           echo "tag=v${version}" >> "$GITHUB_OUTPUT"
       - name: Publish dry run (release workflow)
         if: ${{ github.event_name == 'pull_request' }}
-        uses: sjors-agentic/ci-workflows/actions/publish-crates@63a8cb9af0ad46cc45a2ea78c8176a1be8b8cbdf # v3.8.0
+        uses: sjors-agentic/ci-workflows/actions/publish-crates@e88509901a94a20ed66b45d4e8c72f76304d3209 # v3.10.1
         env:
           RUSTFLAGS: ""
         with:
@@ -134,7 +134,7 @@ jobs:
       # The merge queue, a push and a dispatch replay it. A release PR gets it from the exact-head
       # run in fuzz-head.yml, which heavy / heavy-gate waits for (heavy.yml).
       - name: Test
-        uses: sjors-agentic/ci-workflows/actions/test@63a8cb9af0ad46cc45a2ea78c8176a1be8b8cbdf # v3.8.0
+        uses: sjors-agentic/ci-workflows/actions/test@e88509901a94a20ed66b45d4e8c72f76304d3209 # v3.10.1
         with:
           runner: nextest
           features: all-features
@@ -151,7 +151,7 @@ jobs:
   static-checks:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes)['static-checks'] }}
-    uses: sjors-agentic/ci-workflows/.github/workflows/static-checks.yml@63a8cb9af0ad46cc45a2ea78c8176a1be8b8cbdf # v3.8.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/static-checks.yml@e88509901a94a20ed66b45d4e8c72f76304d3209 # v3.10.1
     permissions:
       contents: read
       actions: read
@@ -164,7 +164,7 @@ jobs:
   pr-title:
     needs: plan
     if: ${{ !cancelled() && needs.plan.result == 'success' && fromJSON(needs.plan.outputs.lanes)['pr-title'] }}
-    uses: sjors-agentic/ci-workflows/.github/workflows/pr-title.yml@63a8cb9af0ad46cc45a2ea78c8176a1be8b8cbdf # v3.8.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/pr-title.yml@e88509901a94a20ed66b45d4e8c72f76304d3209 # v3.10.1
     permissions: {}
 
   # The heavy tier (docs/test-tiers.md): the full suite, msrv and exact-head fuzz. It runs on
@@ -189,7 +189,7 @@ jobs:
   ci-gate:
     if: ${{ always() && !(github.event_name == 'pull_request' && !(startsWith(github.head_ref, 'release-please--') && vars.RELEASE_APP_BOT_LOGIN != '' && github.event.pull_request.user.login == vars.RELEASE_APP_BOT_LOGIN) && ((github.event.action == 'edited' && !github.event.changes.title && !github.event.changes.base) || (github.event.action == 'labeled' && github.event.label.name != 'ci:heavy'))) }}
     needs: [plan, lint, rust, heavy, static-checks, pr-title]
-    uses: sjors-agentic/ci-workflows/.github/workflows/ci-gate.yml@63a8cb9af0ad46cc45a2ea78c8176a1be8b8cbdf # v3.8.0
+    uses: sjors-agentic/ci-workflows/.github/workflows/ci-gate.yml@e88509901a94a20ed66b45d4e8c72f76304d3209 # v3.10.1
     permissions: {}
     with:
       needs: ${{ toJSON(needs) }}
