@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.2](https://github.com/nightwatch-astro/target-match/compare/v0.5.1...v0.5.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **deps:** update rust crate geo to v0.34.0 ([#46](https://github.com/nightwatch-astro/target-match/issues/46)) ([e743c0c](https://github.com/nightwatch-astro/target-match/commit/e743c0c06970f46b6d120ee6e0efeb1c340064bc))
+* ship only the crate sources in the published package ([#62](https://github.com/nightwatch-astro/target-match/issues/62)) ([54896f4](https://github.com/nightwatch-astro/target-match/commit/54896f457216e73860499b5a4b5c05b3171f3b4f))
+
 ## [0.5.1](https://github.com/nightwatch-astro/target-match/compare/v0.5.0...v0.5.1) (2026-07-22)
 
 
