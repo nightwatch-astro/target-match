@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.6.0](https://github.com/nightwatch-astro/target-match/compare/v0.5.2...v0.6.0) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* the skymath types in the public API (Angle, Equatorial, Epoch and the rest) are now skymath 0.7.x types. Consumers on skymath 0.6 must move to 0.7; target-match's own functions and signatures are unchanged.
+
+### Features
+
+* depend on skymath 0.7 instead of =0.6.0 ([#60](https://github.com/nightwatch-astro/target-match/issues/60)) ([7c425b7](https://github.com/nightwatch-astro/target-match/commit/7c425b71418a0b78697914a9efffeccdbddfdca9))
+
 ## [0.5.2](https://github.com/nightwatch-astro/target-match/compare/v0.5.1...v0.5.2) (2026-12-24)
 
 
